@@ -10,7 +10,6 @@ public class UIBlockCellList : MonoBehaviour
     {
         await InitBlockCellList();
     }
-
     private async Task InitBlockCellList()
     {
         List<Task<GameObject>> loadTasks = new();

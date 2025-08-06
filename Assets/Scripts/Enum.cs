@@ -13,4 +13,5 @@ public enum BlockMaterial
     Water,
     Lava,
     Stone,
+    Steam,
 }

@@ -1,0 +1,347 @@
+// Each #kernel tells which function to compile; you can have many kernels
+#pragma kernel CSMain
+
+#define THREADS_X 32
+#define THREADS_Y 32
+#define SIZE 512
+#define MAX_INDEX ((SIZE)*(SIZE))
+
+struct CellData
+{
+    int material;
+    
+};
+
+// Create a RenderTexture with enableRandomWrite flag and set it
+// with cs.SetTexture
+StructuredBuffer<CellData> prevBuffer;
+RWStructuredBuffer<int> postBuffer;
+RWTexture2D<float4> Result;
+
+
+
+CellData GetCur(uint2 id, bool ispre)
+{
+    if (ispre)
+        return prevBuffer[id.y * SIZE + id.x, 0, MAX_INDEX];
+    return postBuffer[id.y * SIZE + id.x, 0, MAX_INDEX];
+}
+
+CellData GetN(uint2 id, bool ispre)
+{
+    if (id.y = 0)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y - 1) * SIZE + id.x];
+    return prevBuffer[(id.y - 1) * SIZE + id.x];
+}
+
+CellData GetS(uint2 id, bool ispre)
+{
+    if (id.y == SIZE)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y + 1) * SIZE + id.x];
+    return postBuffer[(id.y + 1) * SIZE + id.x];
+}
+
+CellData GetE(uint2 id, bool ispre)
+{
+    if (id.x == SIZE)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[id.y * SIZE + id.x + 1];
+    return [id.y * SIZE + id.x + 1];
+}
+
+CellData GetW(uint2 id, bool ispre)
+{
+    if (id.x == 0)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[id.y * SIZE + id.x - 1];
+    return postBuffer[id.y * SIZE + id.x - 1];
+}
+
+CellData GetNE(uint2 id, bool ispre)
+{
+    if (id.y == 0 || id.x == SIZE)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y - 1) * SIZE + id.x + 1];
+    return prevBuffer[(id.y - 1) * SIZE + id.x + 1];
+}
+
+CellData GetNW(uint2 id, bool ispre)
+{
+    if (id.y == 0 || id.x == 0)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y - 1) * SIZE + id.x - 1];
+    return postBuffer[(id.y - 1) * SIZE + id.x - 1];
+}
+CellData GetSE(uint2 id, bool ispre)
+{
+    if (id.y == SIZE || id.x == SIZE)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y + 1) * SIZE + id.x + 1];
+    return postBuffer[(id.y + 1) * SIZE + id.x + 1];
+}
+CellData GetSW(uint2 id, bool ispre)
+{
+    if (id.y == SIZE || id.x == 0)
+    {
+        return 0;
+    }
+    if (ispre)
+        return prevBuffer[(id.y + 1) * SIZE + id.x - 1];
+    return postBuffer[(id.y + 1) * SIZE + id.x - 1];
+}
+
+// ================================== index function ====================
+CellData GetCurIdx(uint2 id)
+{
+    return id.y * SIZE + id.x;
+}
+
+CellData GetNIdx(uint2 id)
+{
+    if (id.y = 0)
+    {
+        return -1;
+    }
+    return (id.y - 1) * SIZE + id.x;
+}
+
+CellData GetSIdx(uint2 id)
+{
+    if (id.y == SIZE)
+    {
+        return -1;
+    }
+    return (id.y + 1) * SIZE + id.x;
+}
+
+CellData GetEIdx(uint2 id)
+{
+    if (id.x == SIZE)
+    {
+        return -1;
+    }
+    return id.y * SIZE + id.x + 1;
+}
+
+CellData GetWIdx(uint2 id)
+{
+    if (id.x == 0)
+    {
+        return -1;
+    }
+    return id.y * SIZE + id.x - 1;
+}
+
+CellData GetNEIdx(uint2 id)
+{
+    if (id.y == 0 || id.x == SIZE)
+    {
+        return -1;
+    }
+    return (id.y - 1) * SIZE + id.x + 1;
+}
+
+CellData GetNWIdx(uint2 id)
+{
+    if (id.y == 0 || id.x == 0)
+    {
+        return -1;
+    }
+    return (id.y - 1) * SIZE + id.x - 1;
+}
+CellData GetSEIdx(uint2 id)
+{
+    if (id.y == SIZE || id.x == SIZE)
+    {
+        return -1;
+    }
+    return (id.y + 1) * SIZE + id.x + 1;
+}
+CellData GetSWIdx(uint2 id)
+{
+    if (id.y == SIZE || id.x == 0)
+    {
+        return -1;
+    }
+    return (id.y + 1) * SIZE + id.x - 1;
+}
+
+// ========================================= material function ===============
+
+bool isempty(int m)
+{
+    return m == 0;
+}
+bool iswater(int m)
+{
+    return m == 1;
+}
+bool isfire(int m)
+{
+    return m == 2;
+}
+bool islava(int m)
+{
+    return m == 3;
+}
+bool isstone(int m)
+{
+    return m == 4;
+}
+bool issteam(int m)
+{
+    return m == 5;
+}
+bool isice(int m)
+{
+    return m == 6;
+}
+bool iswall(int m)
+{
+    return m == 7;
+}
+bool iswood(int m)
+{
+    return m == 8;
+}
+bool issand(int m)
+{
+    return m == 9;
+}
+
+
+[numthreads(THREADS_X, THREADS_Y, 1)]
+void CSMain (uint3 id : SV_DispatchThreadID)
+{
+    CellData NullCell;
+    NullCell.material = 0;
+    CellData WaterCell;
+    WaterCell.material = 1;
+    CellData FireCell;
+    FireCell.material = 2;
+    CellData LavaCell;
+    LavaCell.material = 3;
+    CellData StoneCell;
+    StoneCell.material = 4;
+    CellData SteamCell;
+    SteamCell.material = 5;
+    CellData IceCell;
+    IceCell.material = 6;
+    CellData WallCell;
+    WallCell.material = 7;
+    CellData WoodCell;
+    WoodCell.material = 8;
+    CellData SandCell;
+    SandCell.material = 9;
+    
+    CellData CurCell = GetCur(id.xy, true);
+    CellData NCell = GetN(id.xy, true);
+    CellData SCell = GetS(id.xy, true);
+    CellData ECell = GetE(id.xy, true);
+    CellData WCell = GetW(id.xy, true);
+    CellData NECell = GetNE(id.xy, true);
+    CellData NWCell = GetNW(id.xy, true);
+    CellData SECell = GetSE(id.xy, true);
+    CellData SWCell = GetSW(id.xy, true);
+    int CurIdx = GetCurIdx(id.xy);
+    
+    if (isempty(CurCell.material))
+    {
+        return;
+    }
+    else if (iswater(CurCell.material))
+    {
+        if (isempty(SCell.material) || isfire(SCell.material))
+        {
+            int SIdx = GetSIdx(id.xy);
+            if (SIdx != -1)
+            {
+                postBuffer[SIdx] = CurCell;
+                postBuffer[CurIdx] = NullCell;
+            }
+        }
+        if (islava(WCell.material))
+        {
+            int WIdx = GetWIdx(id.xy);
+            if (WIdx != -1)
+            {
+                postBuffer[WIdx] = StoneCell;
+            }
+        }
+        if (islava(ECell.material))
+        {
+            int EIdx = GetEIdx(id.xy);
+            if (EIdx != -1)
+            {
+                postBuffer[EIdx] = StoneCell;
+            }
+        }
+        if (islava(SCell.material))
+        {
+            int SIdx = GetSIdx(id.xy);
+            if (SIdx != -1)
+            {
+                postBuffer[SIdx] = StoneCell;
+            }
+        }
+    }
+    else if (isfire(CurCell.material))
+    {
+        postBuffer[CurIdx] = NullCell;
+        if (iswood(NCell.material))
+        {
+            int NIdx = GetNIdx(id.xy);
+            if (NIdx != -1)
+            {
+                postBuffer[NIdx] = FireCell;
+            }
+        } 
+        if (iswood(WCell.material))
+        {
+            int WIdx = GetWIdx(id.xy);
+            if (WIdx != -1)
+            {
+                postBuffer[WIdx] = FireCell;
+            }
+        }
+        if (iswood(ECell.material))
+        {
+            int EIdx = GetEIdx(id.xy);
+            if (EIdx != -1)
+            {
+                postBuffer[EIdx] = FireCell;
+            }
+        }
+        if (iswood(SCell.material))
+        {
+            int SIdx = GetSIdx(id.xy);
+            if (SIdx != -1)
+            {
+                postBuffer[SIdx] = FireCell;
+            }
+        }
+    }
+}

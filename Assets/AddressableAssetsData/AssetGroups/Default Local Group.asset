@@ -15,8 +15,8 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: fcd6edc914e54f6458a11d8e19f225bd
   m_SerializeEntries:
-  - m_GUID: 69a215b23316fe14db38870f78a16a9e
-    m_Address: Assets/Prefabs/TilePrefab.prefab
+  - m_GUID: 5de6cf520be89664399d3fabeab86e1f
+    m_Address: Assets/Config/material.json
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
